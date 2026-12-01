@@ -1,3 +1,6 @@
 data/
 results/
 logs/
+.Rproj.user
+analysis/.RData
+analysis/.Rhistory
