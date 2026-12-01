@@ -257,6 +257,30 @@
       "Maintainer": "Hadley Wickham <hadley@posit.co>",
       "Repository": "CRAN"
     },
+    "facets": {
+      "Package": "facets",
+      "Version": "0.6.2",
+      "Source": "GitHub",
+      "Type": "Package",
+      "Title": "Cellular Fraction and Copy Numbers from Tumor Sequencing",
+      "Date": "2021-10-11",
+      "Author": "Venkatraman E. Seshan and Ronglai Shen",
+      "Maintainer": "Venkatraman E. Seshan <seshanv@mskcc.org>",
+      "Description": "Algorithm to implement Fraction and Allelic Copy number Estimate from Tumor/normal Sequencing.",
+      "License": "GPL (>= 2)",
+      "Depends": [
+        "R (>= 3.0.0)",
+        "pctGCdata (>= 0.3.0)"
+      ],
+      "Remotes": "veseshan/pctGCdata",
+      "NeedsCompilation": "yes",
+      "RemoteType": "github",
+      "RemoteHost": "api.github.com",
+      "RemoteRepo": "facets",
+      "RemoteUsername": "mskcc",
+      "RemoteRef": "HEAD",
+      "RemoteSha": "6a6d7525a3b69e60ae7287b0b9c6154fad08ba2d"
+    },
     "fastmap": {
       "Package": "fastmap",
       "Version": "1.2.0",
@@ -633,6 +657,29 @@
       "Author": "Yihui Xie [aut, cre] (<https://orcid.org/0000-0003-0645-5666>, https://yihui.org), Jeffrey Horner [ctb], Beilei Bian [ctb]",
       "Maintainer": "Yihui Xie <xie@yihui.name>",
       "Repository": "CRAN"
+    },
+    "pctGCdata": {
+      "Package": "pctGCdata",
+      "Version": "0.3.0",
+      "Source": "GitHub",
+      "Type": "Package",
+      "Title": "Datasets of GC percentages for human and mouse genomes",
+      "Date": "2018-12-13",
+      "Depends": [
+        "R (>= 3.0.0)"
+      ],
+      "Author": "Venkatraman E. Seshan, Nicholas D. Socci",
+      "Maintainer": "Venkatraman E. Seshan <seshanv@mskcc.org>",
+      "Description": "Provides GC percentage of a 1 kilobase window at a genomic  position for different builds of human and mouse genomes. Option to supply user-defined gc percentage data for other genomes is available.",
+      "License": "GPL (>= 2)",
+      "LazyData": "yes",
+      "NeedsCompilation": "no",
+      "RemoteType": "github",
+      "RemoteHost": "api.github.com",
+      "RemoteRepo": "pctGCdata",
+      "RemoteUsername": "veseshan",
+      "RemoteRef": "HEAD",
+      "RemoteSha": "d2d4fafd10595750977f9bf5ebfeaed6e78da781"
     },
     "rappdirs": {
       "Package": "rappdirs",
