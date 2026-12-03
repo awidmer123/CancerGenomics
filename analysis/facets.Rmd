@@ -3,3 +3,144 @@
 ```{r}
 library(facets)
 ```
+
+# FACETS: allele-specific copy number, tumor purity and ploidy
+# Tumor AD2881 vs. normal AD2882 (WGS, hg38)
+#
+# Run inside the RStudio project (CancerGenomics.Rproj) so that renv is active
+# and paths are relative to the project root.
+#
+# Two-pass approach (as in facets-suite):
+#   1) "purity" run  - coarse segmentation (high cval) -> purity, ploidy, dipLogR
+#   2) "hisens" run  - finer segmentation (low cval), re-using dipLogR from (1)
+
+```{r}
+
+# ---- Paths ------------------------------------------------------------------
+
+setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+
+pileup_file <- "data/AD2881__AD2882.snp_pileup.gz"
+out_dir     <- "results/facets"
+fig_dir     <- "figures"
+sample_id   <- "AD2881__AD2882"
+
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(fig_dir, recursive = TRUE, showWarnings = FALSE)
+```
+
+```{r}
+# ---- Parameters -------------------------------------------------------------
+setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+
+# facets-suite defaults; for WGS higher cvals (e.g. 500 / 150) give fewer,
+# cleaner segments - worth trying and comparing.
+params <- list(
+  gbuild      = "hg38",
+  ndepth      = 35,   # min. normal depth for a SNP to be used
+  snp_nbhd    = 250,  # window (bp) to sample one SNP from -> reduces serial correlation
+  min_nhet    = 15,   # min. het SNPs in a segment to estimate minor CN
+  cval_purity = 100,  # segmentation stringency, purity run
+  cval_hisens = 50    # segmentation stringency, high-sensitivity run
+)
+
+set.seed(1234)  # preProcSample samples SNPs randomly -> make it reproducible
+```
+
+
+```{r}
+# ---- 1) Read pileup & preprocess ----------------------------------------------
+
+setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+
+rcmat <- readSnpMatrix(pileup_file)
+cat("SNPs in pileup:", nrow(rcmat), "\n")
+
+xx <- preProcSample(
+  rcmat,
+  gbuild   = params$gbuild,
+  ndepth   = params$ndepth,
+  snp.nbhd = params$snp_nbhd
+)
+```
+
+```{r}
+# ---- 2) Purity run ------------------------------------------------------------
+setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+
+oo_pur  <- procSample(xx, cval = params$cval_purity, min.nhet = params$min_nhet)
+fit_pur <- emcncf(oo_pur, min.nhet = params$min_nhet)
+
+# ---- 3) High-sensitivity run (fixed dipLogR from purity run) -------------------
+oo_hs  <- procSample(xx, cval = params$cval_hisens, min.nhet = params$min_nhet,
+                     dipLogR = oo_pur$dipLogR)
+fit_hs <- emcncf(oo_hs, min.nhet = params$min_nhet)
+```
+
+```{r}
+# ---- 4) Summary: purity / ploidy ------------------------------------------------
+setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+
+summary_tab <- data.frame(
+  run      = c("purity", "hisens"),
+  cval     = c(params$cval_purity, params$cval_hisens),
+  purity   = c(fit_pur$purity, fit_hs$purity),
+  ploidy   = c(fit_pur$ploidy, fit_hs$ploidy),
+  dipLogR  = c(oo_pur$dipLogR, oo_hs$dipLogR),
+  n_segs   = c(nrow(fit_pur$cncf), nrow(fit_hs$cncf))
+)
+print(summary_tab)
+write.table(summary_tab, file.path(out_dir, "purity_ploidy.tsv"),
+            sep = "\t", quote = FALSE, row.names = FALSE)
+
+# Note: purity = NA means FACETS found no clear evidence of copy-number
+# changes (e.g. very low purity or a near-diploid, quiet genome).
+```
+
+```{r}
+# ---- 5) Segment tables --------------------------------------------------------
+setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+
+# cncf columns: chrom, start, end, num.mark, cnlr.median (log2R), mafR (BAF signal),
+# tcn.em (total CN), lcn.em (minor CN), cf.em (cellular fraction of the event)
+write.table(fit_pur$cncf, file.path(out_dir, "segments_purity.tsv"),
+            sep = "\t", quote = FALSE, row.names = FALSE)
+write.table(fit_hs$cncf,  file.path(out_dir, "segments_hisens.tsv"),
+            sep = "\t", quote = FALSE, row.names = FALSE)
+```
+
+```{r}
+# ---- 6) Plots -----------------------------------------------------------------
+setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+
+# Genome-wide: log2R, log-odds-ratio (allelic imbalance), CN calls, cellular fraction
+for (run in c("purity", "hisens")) {
+  oo  <- if (run == "purity") oo_pur  else oo_hs
+  fit <- if (run == "purity") fit_pur else fit_hs
+
+  png(file.path(fig_dir, paste0("facets_", run, "_genome.png")),
+      width = 1400, height = 1000, res = 130)
+  plotSample(x = oo, emfit = fit,
+             sname = sprintf("%s (%s) | purity %.2f | ploidy %.2f",
+                             sample_id, run, fit$purity, fit$ploidy))
+  dev.off()
+}
+
+# Diagnostic: segments should fall on the theoretical CN "spider" grid
+png(file.path(fig_dir, "facets_purity_spider.png"), width = 900, height = 900, res = 130)
+logRlogORspider(oo_pur$out, oo_pur$dipLogR)
+dev.off()
+```
+
+```{r}
+# ---- 7) Keep the objects for the report ----------------------------------------
+setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+
+saveRDS(list(params = params, oo_pur = oo_pur, fit_pur = fit_pur,
+             oo_hs = oo_hs, fit_hs = fit_hs),
+        file.path(out_dir, "facets_fit.rds"))
+
+sessionInfo()
+```
+
+
