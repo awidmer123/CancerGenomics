@@ -17,13 +17,14 @@ library(facets)
 ```{r}
 
 # ---- Paths ------------------------------------------------------------------
-
-setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+wd <- "/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics"
 
 pileup_file <- "data/AD2881__AD2882.snp_pileup.gz"
 out_dir     <- "results/facets"
 fig_dir     <- "figures"
 sample_id   <- "AD2881__AD2882"
+
+setwd(wd)
 
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(fig_dir, recursive = TRUE, showWarnings = FALSE)
@@ -31,7 +32,7 @@ dir.create(fig_dir, recursive = TRUE, showWarnings = FALSE)
 
 ```{r}
 # ---- Parameters -------------------------------------------------------------
-setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+setwd(wd)
 
 # facets-suite defaults; for WGS higher cvals (e.g. 500 / 150) give fewer,
 # cleaner segments - worth trying and comparing.
@@ -51,7 +52,7 @@ set.seed(1234)  # preProcSample samples SNPs randomly -> make it reproducible
 ```{r}
 # ---- 1) Read pileup & preprocess ----------------------------------------------
 
-setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+setwd(wd)
 
 rcmat <- readSnpMatrix(pileup_file)
 cat("SNPs in pileup:", nrow(rcmat), "\n")
@@ -66,7 +67,7 @@ xx <- preProcSample(
 
 ```{r}
 # ---- 2) Purity run ------------------------------------------------------------
-setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+setwd(wd)
 
 oo_pur  <- procSample(xx, cval = params$cval_purity, min.nhet = params$min_nhet)
 fit_pur <- emcncf(oo_pur, min.nhet = params$min_nhet)
@@ -79,7 +80,7 @@ fit_hs <- emcncf(oo_hs, min.nhet = params$min_nhet)
 
 ```{r}
 # ---- 4) Summary: purity / ploidy ------------------------------------------------
-setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+setwd(wd)
 
 summary_tab <- data.frame(
   run      = c("purity", "hisens"),
@@ -99,7 +100,7 @@ write.table(summary_tab, file.path(out_dir, "purity_ploidy.tsv"),
 
 ```{r}
 # ---- 5) Segment tables --------------------------------------------------------
-setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+setwd(wd)
 
 # cncf columns: chrom, start, end, num.mark, cnlr.median (log2R), mafR (BAF signal),
 # tcn.em (total CN), lcn.em (minor CN), cf.em (cellular fraction of the event)
@@ -111,7 +112,7 @@ write.table(fit_hs$cncf,  file.path(out_dir, "segments_hisens.tsv"),
 
 ```{r}
 # ---- 6) Plots -----------------------------------------------------------------
-setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+setwd(wd)
 
 # Genome-wide: log2R, log-odds-ratio (allelic imbalance), CN calls, cellular fraction
 for (run in c("purity", "hisens")) {
@@ -134,7 +135,7 @@ dev.off()
 
 ```{r}
 # ---- 7) Keep the objects for the report ----------------------------------------
-setwd("/home/andri/Desktop/UNIFR/2_Bioinf/3rd_semester/Cancer_Genomics/CancerGenomics_part_III/CancerGenomics")
+setwd(wd)
 
 saveRDS(list(params = params, oo_pur = oo_pur, fit_pur = fit_pur,
              oo_hs = oo_hs, fit_hs = fit_hs),
