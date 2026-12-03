@@ -1,6 +1,7 @@
 data/
 results/
 logs/
+figures/
 .Rproj.user
 analysis/.RData
 analysis/.Rhistory
