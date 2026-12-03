@@ -18,7 +18,7 @@ TUMOR_BAM="/data/courses/cancergenomics/2026/bam/AD2881.recal.bam"
 NORMAL_BAM="/data/courses/cancergenomics/2026/bam/AD2882.recal.bam"
 MANTA_SIF="/data/courses/cancergenomics/2026/containers/manta_1.6.0.sif"
 REF_FASTA="/data/courses/cancergenomics/2026/references/Homo_sapiens_assembly38.fasta"   # <- same reference the BAMs were aligned to (needs .fai)
-RUNDIR="$HOME/CancerGenomics/results/manta"
+RUNDIR="data/users/$USER/CancerGenomics/results/manta"
 
 mkdir -p "$(dirname "$RUNDIR")"
 
