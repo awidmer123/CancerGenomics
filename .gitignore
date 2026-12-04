@@ -5,3 +5,9 @@ logs/
 analysis/.RData
 analysis/.Rhistory
 figures/
+analysis/References/
+analysis/*.html
+.Rhistory
+.RData
+.Rproj.user/
+
