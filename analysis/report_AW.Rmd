@@ -1,5 +1,5 @@
 ---
-title: "Cancer Genomics – Part III: Structural Variants and Copy Number"
+title: "Cancer Genomics - Part III: Structural Variants and Copy Number"
 subtitle: "Tumor AD2881 vs. adjacent normal AD2882 (tongue tumor, T2N0M0, WGS)"
 author: "Andri L. Widmer"
 date: "Fall Semester 2026 · [GitHub repository](https://github.com/awidmer123/CancerGenomics)"
@@ -69,7 +69,7 @@ tools <- data.frame(
     "`delly sr`; `delly filter -f somatic` (defaults: altaf 0.2, contamination 0, coverage 10); no exclude list",
     "FILTER == PASS",
     "per-sample FORMAT fields: Manta PR/SR, Delly DR/DV/RR/RV",
-    "paired-end colouring (-p), image height 4096 px (all reads drawn), ±500 bp around breakpoints; empty space trimmed",
+    "paired-end colouring (-p), image height 4096 px (all reads drawn), ±500 bp around breakpoints",
     "gbuild hg38, ndepth 35, snp.nbhd 250, min.nhet 15; purity run cval 100, hisens run cval 50"),
   check.names = FALSE
 )
@@ -84,9 +84,9 @@ All code is in the GitHub repository (<https://github.com/awidmer123/CancerGenom
 scripts <- data.frame(
   Script = c("scripts/01_manta.sh", "scripts/02_delly.sh", "scripts/03_filter_compare.sh",
              "scripts/04_wally_plots.sh", "scripts/05_wally_translocations.sh",
-             "scripts/06_sv_support.sh", "scripts/trim_wally.py", "analysis/facets.Rmd"),
+             "scripts/06_sv_support.sh", "analysis/facets.Rmd"),
   Runs = c("cluster (SLURM)", "cluster (SLURM)", "cluster (login node)",
-           "cluster (SLURM)", "cluster (SLURM)", "cluster (login node)", "local", "local (RStudio)"),
+           "cluster (SLURM)", "cluster (SLURM)", "cluster (login node)", "local (RStudio)"),
   Description = c(
     "Manta 1.6.0 somatic SV calling: configManta.py + runWorkflow.py (tumor vs normal)",
     "Delly v2.8.2: joint SV discovery (delly sr) + somatic filter (delly filter -f somatic)",
@@ -94,7 +94,6 @@ scripts <- data.frame(
     "wally: paired-end read plots (tumor vs normal) around all candidate breakpoints (analysis/wally_regions.bed)",
     "wally: split view of both breakpoints of the two first translocation candidates",
     "bcftools: per-sample read support (tumor / normal) for every PASS call",
-    "Python: crops the empty space below the reads in the wally plots",
     "FACETS: purity, ploidy and allele-specific copy number (purity run cval 100, hisens run cval 50)")
 )
 kable(scripts)
@@ -133,10 +132,6 @@ extract_r <- function(file) {
 
 ### `06_sv_support.sh`: per-sample read support
 ```{bash support-code, code=readLines(here("scripts", "06_sv_support.sh")), eval=FALSE}
-```
-
-### `trim_wally.py`: trimming of the wally plots
-```{python trim-code, code=readLines(here("scripts", "trim_wally.py")), eval=FALSE}
 ```
 
 ### `facets.Rmd`: FACETS copy number
@@ -200,11 +195,11 @@ near-diploid genome. About `r round(100 * frac_altered, 1)` % of the autosomal g
 non-neutral copy-number state in the purity run; the largest of these segments are listed above.
 
 The altered segments form a coherent pattern: gains on the long arm of chromosome 3 (3q,
-136.9–177.0 Mb), on the short arm of chromosome 5 (5p, including the *TERT* locus), on 8q and on
-12p, and copy-neutral loss of heterozygosity on 17p (2.9–21.3 Mb), a region that contains *TP53*.
+136.9-177.0 Mb), on the short arm of chromosome 5 (5p, including the *TERT* locus), on 8q and on
+12p, and copy-neutral loss of heterozygosity on 17p (2.9-21.3 Mb), a region that contains *TP53*.
 Gains of 3q, 5p and 8q and loss of 17p are among the most frequent arm-level alterations in head
 and neck squamous cell carcinoma, the most common type of tongue cancer (Cancer Genome Atlas
-Network, 2015). The cellular fractions of these events (about 0.14–0.19) lie below the estimated
+Network, 2015). The cellular fractions of these events (about 0.14-0.19) lie below the estimated
 purity, which suggests that they are present only in a subset of the tumor cells (subclonal). At
 this purity and cellular fraction, the events shift log ratio and allelic imbalance only slightly,
 so individual segments should be interpreted with caution.
@@ -311,7 +306,7 @@ sup <- read.delim(file.path(tab_dir, "sv_support.tsv"), na.strings = ".")
 sup$event <- sub(":[01]$", "", sup$id)
 sup <- sup[!duplicated(sup[, c("caller", "event", "sample")]), ]   # BND mates carry identical counts
 tum <- sup[sup$sample == "AD2881", ]; nor <- sup[sup$sample == "AD2882", ]
-fmt_sup <- function(p, s) paste(ifelse(is.na(p), "–", p), "/", ifelse(is.na(s), "–", s))
+fmt_sup <- function(p, s) paste(ifelse(is.na(p), "-", p), "/", ifelse(is.na(s), "-", s))
 all_calls$tumor  <- with(tum[match(all_calls$event, tum$event), ], fmt_sup(alt_pairs, alt_split))
 all_calls$normal <- with(nor[match(all_calls$event, nor$event), ], fmt_sup(alt_pairs, alt_split))
 all_calls$vaf <- with(tum[match(all_calls$event, tum$event), ],
@@ -320,11 +315,11 @@ all_calls$vaf <- with(tum[match(all_calls$event, tum$event), ],
 
 # --- classification (counts + location + read-level plots) ----------------------
 cls <- rbind(
-  c("MantaBND:2045:0:1:0:0:0",      "likely somatic", "inversion-type pairs at both breakpoints in tumor only; RHD/RHCE paralog region"),
-  c("INV00000639",                  "likely somatic", "same event as Manta BND 2045 (both callers)"),
-  c("MantaBND:34373:0:1:0:0:0",     "likely somatic", "t(3;19): same-orientation pairs at both breakpoints, tumor only; split reads"),
-  c("MantaBND:2360:0:1:0:0:0",      "likely somatic", "t(1;9): pair cluster at both breakpoints; 2 pairs in normal in raw count"),
-  c("MantaBND:82705:0:1:0:0:0",     "plausible",      "t(8;12): tumor-only pairs at both ends; high depth at chr8 end"),
+  c("MantaBND:2045:0:1:0:0:0",      "candidate",      "inversion-type pairs at both breakpoints in tumor only; RHD/RHCE paralog region"),
+  c("INV00000639",                  "candidate",      "same event as Manta BND 2045 (both callers)"),
+  c("MantaBND:2360:0:1:0:0:0",      "candidate",      "t(1;9): pair cluster at both breakpoints; 2 pairs in normal in raw count"),
+  c("MantaBND:34373:0:1:0:0:0",     "weak candidate", "t(3;19): tumor-only pairs and split reads in caller counts; no clear cluster in read plot"),
+  c("MantaBND:82705:0:1:0:0:0",     "weak candidate", "t(8;12): few tumor-only pairs; high depth at chr8 end"),
   c("MantaBND:3:10733:10740:0:0:0", "uncertain",      "t(7;16): breakpoints in repetitive context, many inter-chromosomal pairs also in normal"),
   c("INV00046615",                  "uncertain",      "tumor allele fraction ~0.5, incompatible with purity ~0.3; no split reads"),
   c("DEL00011429",                  "uncertain",      "split reads only; not visible in read plot"),
@@ -334,7 +329,7 @@ cls <- rbind(
   c("MantaDUP:TANDEM:3913:0:1:0:0", "germline?",      "split reads also in normal (borderline)"),
   c("MantaDEL:18700:0:0:0:0",       "germline",       "more supporting split reads in normal than in tumor"),
   c("DEL00080273",                  "germline",       "supporting pairs and depth drop also in normal"),
-  c("MantaBND:90363:0:1:0:0:0",     "artefact",       "pericentromeric segmental duplication; same pattern in normal"),
+  c("MantaBND:90363:0:1:0:0:0",     "likely artefact","tumor-only inversion-type pairs, but pericentromeric segmental duplication with collapsed copies"),
   c("MantaBND:87807:0:1:0:0:0",     "artefact",       "chromosome end joined to an alt contig"),
   c("BND00087831",                  "artefact",       "p-arms of acrocentric chr21/chr22"),
   c("BND00094334",                  "artefact",       "unplaced contig (chr4_random)")
@@ -347,7 +342,7 @@ short_contig <- function(x) sub("^(chr[0-9XYM]+)_.*_(alt|random)$", "\\1_\\2", x
 short_id     <- function(x) sub("^(Manta[A-Z]+:(TANDEM:)?[0-9]+).*", "\\1", x)
 fmt_bp       <- function(chr, pos) paste0(short_contig(chr), ":", format(pos, big.mark = "'", trim = TRUE))
 
-cat_order <- c("likely somatic", "plausible", "uncertain", "germline?", "germline", "artefact")
+cat_order <- c("candidate", "weak candidate", "uncertain", "germline?", "germline", "likely artefact", "artefact")
 all_calls <- all_calls[order(match(all_calls$category, cat_order)), ]
 
 display <- data.frame(
@@ -368,13 +363,14 @@ kable(display, row.names = FALSE)
 n_cat <- table(factor(all_calls$category, levels = cat_order))
 ```
 
-Of the `r nrow(all_calls)` PASS calls, `r n_cat[["likely somatic"]]` are classified as likely somatic
-(representing three distinct events, since the chr1 inversion was reported by both callers),
-`r n_cat[["plausible"]]` as plausible, `r n_cat[["uncertain"]]` as uncertain,
-`r n_cat[["germline"]] + n_cat[["germline?"]]` as (probably) germline and `r n_cat[["artefact"]]` as
-artefacts of their genomic location. All likely somatic events are supported by only 3–8 read pairs
-in the tumor, with allele fractions between about 0.1 and 0.2, as expected at a purity of about
-`r round(p, 2)`.
+Of the `r nrow(all_calls)` PASS calls, none is supported well enough to be considered a confirmed
+somatic SV. `r n_cat[["candidate"]]` calls (two distinct events, since the chr1 inversion was reported
+by both callers) are classified as candidates, `r n_cat[["weak candidate"]]` as weak candidates,
+`r n_cat[["uncertain"]]` as uncertain, `r n_cat[["germline"]] + n_cat[["germline?"]]` as (probably)
+germline and `r n_cat[["likely artefact"]] + n_cat[["artefact"]]` as (likely) artefacts of their
+genomic location. Even the candidates are supported by only 6-8 read pairs in the tumor, with allele
+fractions between about 0.1 and 0.2. This is compatible with the purity of about `r round(p, 2)`, but
+also leaves little margin to distinguish real events from noise.
 
 ## Visual inspection {.tabset .tabset-dropdown}
 
@@ -388,24 +384,7 @@ throughout the genome (chimeric fragments, repeats), a somatic SV is recognised 
 pairs of the same type at the breakpoint in the tumor and not in the normal. Select a case from the
 menu:
 
-### t(3;19), likely somatic (Manta) {-}
-
-```{r wally-t319, echo=FALSE, fig.cap="t(3;19): breakpoint on chr3 (87,558,390, top figure) and on chr19 (4,512,571, bottom figure). Each: tumor top, normal bottom.", out.width="49%", fig.show="hold"}
-include_graphics(file.path(wally_dir, c("TRA_3_19_bp_chr3_manta.png", "TRA_3_19_bp_chr19_manta.png")))
-```
-
-**What we see.** On chr3, three discordant pairs of the same colour lie at the breakpoint in the
-tumor, two of them starting exactly at it. On chr19, about five pairs of the same colour cluster
-directly next to the breakpoint. The normal shows no such cluster at either end. Manta reports
-`r tum$alt_pairs[tum$event == "MantaBND:34373:0:1:0:0:0"]` supporting pairs and
-`r tum$alt_split[tum$event == "MantaBND:34373:0:1:0:0:0"]` split reads in the tumor and none in the
-normal.
-
-**Interpretation.** A real translocation must leave evidence at both breakpoints, and the pairs seen
-from both ends should show the same junction type; both conditions are met. The split reads define
-the breakpoint at base resolution. This is the most convincing somatic SV in this sample.
-
-### t(1;9), likely somatic (Manta) {-}
+### t(1;9), candidate (Manta) {-}
 
 ```{r wally-t19, echo=FALSE, fig.cap="t(1;9): breakpoint on chr1 (30,680,250) and on chr9 (129,514,661). Each: tumor top, normal bottom.", out.width="49%", fig.show="hold"}
 include_graphics(file.path(wally_dir, c("TRA_1_9_bp_chr1_manta.png", "TRA_1_9_bp_chr9_manta.png")))
@@ -420,13 +399,14 @@ mapped.
 
 **Interpretation.** The junction is supported at both ends. The two pairs in the normal are far fewer
 than expected for a germline variant (which would be present in about half of the normal reads) and
-are best explained by a small number of tumor cells in the adjacent normal tissue. The event is
-therefore most likely somatic. This also explains why Delly, which requires zero supporting reads in
-the normal, does not report it.
+could be explained by a small number of tumor cells in the adjacent normal tissue. The event is
+therefore a somatic candidate, but with only six supporting pairs and no split-read support in
+Manta's counts it is not well supported. Delly, which requires zero supporting reads in the normal,
+does not report it.
 
 ### chr1 inversion, RHD/RHCE region (both callers) {-}
 
-```{r wally-rh, echo=FALSE, fig.cap="Inversion chr1:25,283,6xx–25,409,8xx: breakpoint 1 and breakpoint 2. Each: tumor top, normal bottom.", out.width="49%", fig.show="hold"}
+```{r wally-rh, echo=FALSE, fig.cap="Inversion chr1:25,283,6xx-25,409,8xx: breakpoint 1 and breakpoint 2. Each: tumor top, normal bottom.", out.width="49%", fig.show="hold"}
 include_graphics(file.path(wally_dir, c("INV_chr1_RH_bp1_both.png", "INV_chr1_RH_bp2_both.png")))
 ```
 
@@ -436,8 +416,8 @@ in the normal. This is the only event reported by both callers, with breakpoints
 apart. Left of breakpoint 2, no reads are mapped in either sample.
 
 **Interpretation.** Tumor-specific inversion-type pairs at both breakpoints, independently detected by
-two callers and with an allele fraction compatible with the purity, support a somatic inversion of
-about 126 kb. The breakpoints, however, lie in the region of the highly similar RHD and RHCE genes,
+two callers and with an allele fraction compatible with the purity, are consistent with a somatic
+inversion of about 126 kb. The breakpoints, however, lie in the region of the highly similar RHD and RHCE genes,
 next to a stretch where reads cannot be mapped uniquely. Such paralogous regions are prone to
 rearrangements and mapping problems, so the event should be confirmed experimentally. In a first,
 non-paired view of this region (without discordant-pair colouring), it had been judged an artefact
@@ -446,7 +426,7 @@ mismatches were germline variants unrelated to the SV signal.
 
 ### chr18 deletion, germline (Delly) {-}
 
-```{r wally-chr18, echo=FALSE, fig.cap="DEL chr18:75,858,051–75,858,377 (Delly, 326 bp). Tumor top, normal bottom.", out.width="70%"}
+```{r wally-chr18, echo=FALSE, fig.cap="DEL chr18:75,858,051-75,858,377 (Delly, 326 bp). Tumor top, normal bottom.", out.width="70%"}
 include_graphics(file.path(wally_dir, "DEL_chr18_326bp_delly.png"))
 ```
 
@@ -462,19 +442,26 @@ an inherited heterozygous deletion. FACETS shows a balanced copy-number state ar
 "somatic" label can reflect a stronger signal in the tumor rather than the absence of the variant in
 the normal.
 
-### chr9 pericentromeric call, artefact (Manta) {-}
+### chr9 pericentromeric call, likely artefact (Manta) {-}
 
 ```{r wally-artefact, echo=FALSE, fig.cap="Pericentromeric chr9 call at 65.29 Mb (Manta). Tumor top, normal bottom.", out.width="70%"}
 include_graphics(file.path(wally_dir, "ARTEFACT_chr9_pericentromeric_manta.png"))
 ```
 
 **What we see.** The region has three to four times the depth of a typical locus, dense columns of
-mismatches and many small insertions; tumor and normal look practically identical.
+mismatches and many small insertions, and these features look practically identical in tumor and
+normal. In the tumor, a few inversion-type pairs (dark blue) are visible that do not appear in the
+normal; Manta counted `r tum$alt_pairs[tum$event == "MantaBND:90363:0:1:0:0:0"]` such pairs in the
+tumor and none in the normal.
 
-**Interpretation.** This is a mapping artefact in a pericentromeric region rich in segmental
-duplications: reads from several similar copies collapse onto one position, and their differences
-appear as mismatches. Although Manta counted supporting pairs only in the tumor, the location and the
-identical pattern in the normal make a somatic event very unlikely.
+**Interpretation.** The call lies in the pericentromeric region of chromosome 9, which consists of
+many large, nearly identical and partly inverted segmental duplications. Reads from several of these
+copies collapse onto one position, which explains the elevated depth and the mismatch columns in both
+samples. Reads originating from an inverted copy look exactly like inversion-type pairs when they are
+mapped to the wrong copy, and the number of such copies, and the reads drawn from them, can differ
+between samples. The tumor-only pairs are therefore not convincing evidence of a somatic
+rearrangement. The call is classified as a likely artefact; a real event cannot be excluded, but it
+could not be resolved with short reads in this region.
 
 ## SVs in the copy-number context
 
@@ -489,8 +476,8 @@ seg_at <- function(label, chr, pos) {
   cbind(event = label, s[1, ])
 }
 cn_tab <- rbind(
-  seg_at("DEL chr18 (75.86 Mb)", "chr18", 75858051),
-  seg_at("DEL chr1 (227.9 Mb)",  "chr1",  227894537)
+  seg_at("DEL chr18, 326 bp (Delly DEL00080273)", "chr18", 75858051),
+  seg_at("DEL chr1, 96 kb (Delly DEL00006664)",   "chr1",  227894537)
 )
 kable(cn_tab, digits = 3, row.names = FALSE)
 
@@ -505,10 +492,14 @@ describe_cn <- function(tcn, lcn) {
 chr18_lcn <- cn_tab$lcn.em[1]
 ```
 
-To test whether the copy-number profile supports the interpretation of the SV candidates, the
-FACETS segment (high-sensitivity run) covering each deletion was retrieved. The segments are much
-larger than the deletions themselves, so FACETS does not detect the deletions directly but reports
-the copy-number state of the surrounding region.
+Deletions remove DNA and should therefore, if they are large enough and present in enough cells, also
+lower the copy number measured by FACETS. Balanced events such as translocations and inversions do
+not change copy number and cannot be checked this way. For the two Delly deletions, the FACETS
+segment (high-sensitivity run) covering the deletion was therefore retrieved: the 326 bp deletion on
+chr18 discussed in section 3.4, and the 96 kb deletion on chr1 (chr1:227,894,537-227,990,142,
+classified as uncertain; its read plots are not shown). The FACETS segments are much larger than the
+deletions themselves, so FACETS does not detect the deletions directly but reports the copy-number
+state of the surrounding region.
 
 At the chr18 deletion, FACETS reports `r describe_cn(cn_tab$tcn.em[1], cn_tab$lcn.em[1])`, with a
 median log ratio of `r round(cn_tab$cnlr.median[1], 2)` across the
@@ -525,41 +516,45 @@ would have provided independent support from a different type of signal.
 
 The low tumor purity is the most important limitation of this dataset. With a purity of about
 `r round(p, 2)`, a clonal heterozygous event is expected at a variant allele fraction of only about
-`r round(vaf, 2)`, which is below the default threshold of Delly's somatic filter (`altaf 0.2`).
-Consistent with this, the likely somatic events are supported by only 3–8 read pairs each, and Delly
-reports none of the translocations found by Manta. Delly's additional requirement of zero supporting
-reads in the normal makes it vulnerable to the second limitation.
+`r round(vaf, 2)`, which is below the default threshold of Delly's somatic filter (`altaf 0.2`). Real
+somatic events are therefore supported by only a handful of reads, which makes them difficult to
+distinguish from background noise, and Delly is expected to miss many of them. Consistent with this,
+no call in this sample is supported by more than eight read pairs, and Delly reports none of the
+translocation candidates found by Manta.
 
-Adjacent tongue tissue can contain tumor cells, so tumor-derived reads may appear in the normal
-sample. This most likely explains the two supporting pairs in the normal at the t(1;9) junction. It
-causes callers with strict normal filters to reject real events and would lead FACETS to
-underestimate purity.
+The choice of the normal sample adds a second source of uncertainty. Adjacent tongue tissue can
+contain tumor cells, so tumor-derived reads may appear in the normal sample. This could explain the
+two supporting pairs in the normal at the t(1;9) junction. Such contamination makes callers with
+strict normal filters reject real events, makes it harder to separate somatic from germline signals,
+and would lead FACETS to underestimate purity.
 
-The first read-level inspection was misleading. Plots without discordant-pair colouring and with a
-limited image height showed only part of the reads and no information on the mates, so the evidence
-for the translocations and the inversion was invisible, and the inversion was initially classified
-as an artefact. Only the combination of per-sample read counts, paired-end plots showing all reads,
-and the genomic context allowed a consistent classification. Even so, the visual assessment remains
-qualitative.
+The read-level inspection proved to be sensitive to how it is done. Plots without discordant-pair
+colouring and with a limited image height showed only part of the reads and no information on the
+mates, which initially led to the chr1 inversion being classified as an artefact. With paired-end
+colouring and all reads displayed, the background of discordant pairs that exists throughout the
+genome also becomes visible, so a few tumor-specific pairs are easy to overlook or to over-interpret.
+The visual assessment therefore remains qualitative, and two observers can reach different
+conclusions for weakly supported calls such as t(3;19).
 
 Many calls are located in regions known to cause mapping artefacts: alt and random contigs,
 pericentromeric and acrocentric regions, and segmental duplications. Neither Manta (`--callRegions`)
-nor Delly (`-x` exclude list) was restricted to well-mappable regions, which would have removed
-these calls up front. Conversely, the callers' "somatic" label does not exclude germline variants:
+nor Delly (`-x` exclude list) was restricted to well-mappable regions, which would have removed these
+calls up front. Even the two candidates are not free of this problem: the chr1 inversion lies in the
+RHD/RHCE paralog region. Conversely, the callers' "somatic" label does not exclude germline variants:
 two deletions are clearly supported in the normal as well.
 
-Agreement between callers is helpful but neither necessary nor sufficient. The best-supported event,
-t(3;19), was found by Manta only, whereas the only shared call lies in the RHD/RHCE paralog region,
-where both tools could be misled by the same mapping problem.
+Agreement between callers is helpful but not sufficient: the only shared call lies in the RHD/RHCE
+region, where both tools rely on the same kind of signal and could be misled by the same mapping
+problem.
 
 For the copy-number analysis, the `r pp$n_segs[pp$run == "hisens"]` segments of the high-sensitivity
 run are a lot for a near-diploid genome and suggest over-segmentation at `cval = 50` for WGS data.
-The detected arm-level events have low cellular fractions (about 0.14–0.19), so their exact
+The detected arm-level events have low cellular fractions (about 0.14-0.19), so their exact
 copy-number states are uncertain, even though their pattern is biologically plausible. Chromosome X
 could not be interpreted, because FACETS assumes two copies per chromosome and the sex of the patient
 was not verified.
 
-Finally, the analysis is based on a single tumor–normal pair, uses short reads only, and validates
+Finally, the analysis is based on a single tumor-normal pair, uses short reads only, and assesses
 candidates only computationally. A more robust analysis would use exclusion lists for difficult
 regions, purity-aware filter thresholds, germline SV resources or a panel of normals (e.g.
 gnomAD-SV), and validation of the remaining candidates by PCR across the breakpoint or by long-read
@@ -567,30 +562,34 @@ sequencing.
 
 # Conclusion
 
-Three structural variants are likely somatic in this tumor: a translocation t(3;19) with split-read
-support at base resolution, a translocation t(1;9), and an inversion of about 126 kb on chromosome 1
-that was detected by both callers. A translocation t(8;12) is plausible. All of them are supported by
-only a few reads, as expected at the low tumor purity, and none has been validated experimentally;
-the chr1 inversion lies in a paralogous region and should be interpreted with particular caution.
+No somatic structural variant in this tumor is supported well enough to be considered confirmed. Two
+candidates remain after combining read counts, read-level inspection and genomic context: an
+inversion of about 126 kb on chromosome 1, reported by both callers but located in the paralogous
+RHD/RHCE region, and a translocation t(1;9) with a small cluster of supporting pairs at both
+breakpoints but some signal in the normal. Two further translocations, t(3;19) and t(8;12), are
+supported only by a few reads in the callers' counts and are not convincing in the read plots. All
+candidates rest on six to eight read pairs or fewer, and none has been validated experimentally.
 The remaining calls are explained by weak or ambiguous support, by germline deletions that only
 appear somatic, or by mapping artefacts in repetitive and duplicated regions.
 
-The copy-number analysis complements these findings. FACETS estimates a near-diploid genome (ploidy
+The copy-number analysis provides the clearer signal. FACETS estimates a near-diploid genome (ploidy
 `r round(pl, 2)`) with a low tumor purity of about `r round(p, 2)` and identifies arm-level changes
-typical of head and neck squamous cell carcinoma: gains of 3q, 5p and 8q and copy-neutral loss of
-heterozygosity on 17p, the region containing *TP53*. The low cellular fractions of these events
-suggest that they are subclonal.
+that are typical of head and neck squamous cell carcinoma: gains of 3q, 5p and 8q and copy-neutral
+loss of heterozygosity on 17p, the region containing *TP53*. Their low cellular fractions suggest that
+they are subclonal, and they should also be regarded as indicative rather than definitive at this
+purity.
 
 The low purity shapes the entire analysis. Somatic events are diluted by normal cells to allele
-fractions around `r round(vaf, 2)`, which limits sensitivity, explains the poor concordance between the
-callers and leads Delly's default somatic filter to discard heterozygous events. Combined with a
-possibly contaminated adjacent normal, this means that the somatic SVs found here are probably an
-incomplete picture of the tumor's structural variation.
+fractions around `r round(vaf, 2)`, which limits the sensitivity of both callers, explains the poor
+concordance between them and makes weakly supported events hard to separate from noise. The absence
+of well-supported SVs should therefore not be read as evidence that this tumor carries no structural
+rearrangements, but as the expected outcome of short-read SV calling in a low-purity sample with a
+possibly contaminated adjacent normal.
 
 Overall, the analysis shows that somatic SV calls cannot be interpreted from the caller output alone:
 per-sample read support, read-level inspection that shows discordant pairs, the genomic context and
-the purity estimate are all needed to separate likely somatic events from germline variants and
-artefacts.
+the purity estimate are all needed, and even together they allow only tentative conclusions in a
+sample like this one.
 
 # Session info
 
@@ -606,14 +605,14 @@ sessionInfo()
 
 # References
 
-Cancer Genome Atlas Network. “Comprehensive Genomic Characterization of Head and Neck Squamous Cell Carcinomas.” Nature 517 (2015): 576–82. https://doi.org/10.1038/nature14129.
+Cancer Genome Atlas Network. “Comprehensive Genomic Characterization of Head and Neck Squamous Cell Carcinomas.” Nature 517 (2015): 576-82. https://doi.org/10.1038/nature14129.
 
-Chen, Xiaoyu, Ole Schulz-Trieglaff, Richard Shaw, et al. “Manta: Rapid Detection of Structural Variants and Indels for Germline and Cancer Sequencing Applications.” Bioinformatics 32, no. 8 (2016): 1220–22. https://doi.org/10.1093/bioinformatics/btv710.
+Chen, Xiaoyu, Ole Schulz-Trieglaff, Richard Shaw, et al. “Manta: Rapid Detection of Structural Variants and Indels for Germline and Cancer Sequencing Applications.” Bioinformatics 32, no. 8 (2016): 1220-22. https://doi.org/10.1093/bioinformatics/btv710.
 
 European Bioinformatics Institute;Advanced Centre for Treatment Research and Education in Cancer (ACTREC) European Bioinformatics Institute;Advanced Centre for Treatment Research and Education in Cancer (ACTREC). “Project: PRJEB62494.” European Nucleotide Archive, April 12, 2026. https://www.ebi.ac.uk/ena/browser/view/ERP147586.
 
 Rausch, Tobias Wally: Visualization of Aligned Sequencing Reads and Contigs. Released April 12, 2026. https://github.com/tobiasrausch/wally.
 
-Rausch, Tobias, Thomas Zichner, Andreas Schlattl, Adrian M. Stütz, Vladimir Benes, and Jan O. Korbel. “DELLY: Structural Variant Discovery by Integrated Paired-End and Split-Read Analysis.” Bioinformatics 28, no. 18 (2012): i333–39. https://doi.org/10.1093/bioinformatics/bts378.
+Rausch, Tobias, Thomas Zichner, Andreas Schlattl, Adrian M. Stütz, Vladimir Benes, and Jan O. Korbel. “DELLY: Structural Variant Discovery by Integrated Paired-End and Split-Read Analysis.” Bioinformatics 28, no. 18 (2012): i333-39. https://doi.org/10.1093/bioinformatics/bts378.
 
-Shen, Ronglai, and Venkatraman E. Seshan. “FACETS: Allele-Specific Copy Number and Clonal Heterogeneity Analysis Tool for High-Throughput DNA Sequencing.” Nucleic Acids Research 44, no. 16 (2016): e131–e131. https://doi.org/10.1093/nar/gkw520.
+Shen, Ronglai, and Venkatraman E. Seshan. “FACETS: Allele-Specific Copy Number and Clonal Heterogeneity Analysis Tool for High-Throughput DNA Sequencing.” Nucleic Acids Research 44, no. 16 (2016): e131-e131. https://doi.org/10.1093/nar/gkw520.
