@@ -25,9 +25,10 @@ cd "$OUT"   # wally writes pngs into the current directory
 
 # One PNG per region; tumor on top, normal below
 apptainer exec --bind /data "$WALLY_SIF" wally region \
+  -p \
   -R "$REGIONS" \
   -g "$REF_FASTA" \
-  -x 2048 -y 1024 \
+  -x 2048 -y 4096 \
   "$TUMOR_BAM" "$NORMAL_BAM"
 
 ls -lh "$OUT"
