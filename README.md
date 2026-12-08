@@ -105,18 +105,9 @@ sbatch scripts/05_wally_translocations.sh   # both breakpoints of t(7;16) and t(
 bash scripts/06_sv_support.sh       # results/tables/sv_support.tsv
 ```
 
-**5. Copy local** - tables and plots to the laptop (run locally):
 
-```bash
-REMOTE=awidmer@login8.hpc.binf.unibe.ch:/data/users/awidmer/CancerGenomics
-rsync -avP $REMOTE/results/tables $REMOTE/results/sv_filtered results/
-rsync -avP $REMOTE/figures/ figures/
-mkdir -p data
-scp awidmer@login8.hpc.binf.unibe.ch:/data/courses/cancergenomics/2026/facets/AD2881__AD2882.snp_pileup.gz data/
-```
-
-**6. FACETS and report (local, RStudio):**
-
+**5. FACETS and report were run locally in RStudio :**
+Make sure to have all data in the right place.
 ```r
 # open CancerGenomics.Rproj, then once:
 renv::restore()        # installs the package versions recorded in renv.lock
