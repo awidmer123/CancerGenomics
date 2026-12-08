@@ -86,11 +86,10 @@ sbatch scripts/01_manta.sh      # ~1.5 h
 sbatch scripts/02_delly.sh      # ~3 h
 ```
 
-**2. Filtering and read support (cluster, login node)** - needs bcftools:
+**2. Filtering (cluster, login node)** - needs bcftools:
 
 ```bash
 bash scripts/03_filter_compare.sh   # results/sv_filtered/*.pass.vcf.gz, results/tables/{manta,delly}_sv.tsv
-bash scripts/06_sv_support.sh       # results/tables/sv_support.tsv
 ```
 
 **3. Read-level plots (cluster, SLURM):**
@@ -100,22 +99,69 @@ sbatch scripts/04_wally_plots.sh            # one plot per region in analysis/wa
 sbatch scripts/05_wally_translocations.sh   # both breakpoints of t(7;16) and t(1;9) side by side
 ```
 
-**4. Copy local** - tables and plots to the laptop (run locally):
+**4. Read support per sample (cluster, login node)** - needs bcftools:
+
+```bash
+bash scripts/06_sv_support.sh       # results/tables/sv_support.tsv
+```
+
+**5. Copy local** - tables and plots to the laptop (run locally):
 
 ```bash
 REMOTE=awidmer@login8.hpc.binf.unibe.ch:/data/users/awidmer/CancerGenomics
 rsync -avP $REMOTE/results/tables $REMOTE/results/sv_filtered results/
 rsync -avP $REMOTE/figures/ figures/
+mkdir -p data
 scp awidmer@login8.hpc.binf.unibe.ch:/data/courses/cancergenomics/2026/facets/AD2881__AD2882.snp_pileup.gz data/
 ```
 
-**5. FACETS and report (local, RStudio):**
+**6. FACETS and report (local, RStudio):**
 
 ```r
 # open CancerGenomics.Rproj, then once:
 renv::restore()        # installs the package versions recorded in renv.lock
 # run analysis/facets.Rmd, then knit analysis/report_AW.Rmd
 ```
+
+## Read-level plots (wally)
+
+The candidate SVs were inspected at read level with wally (`wally region`), always tumor and normal
+in the same image (tumor top, normal bottom).
+
+**Regions** (`analysis/wally_regions.bed`, columns: chrom, start, end, name). The regions were taken
+from the PASS calls in `results/tables/{manta,delly}_sv.tsv`:
+
+- translocations and large events (> 1 kb): one window of ±500 bp around **each** breakpoint;
+- small deletions and duplications (< 1 kb): one window covering the whole event plus ~200 bp on
+  each side;
+- the region name encodes event type, chromosome(s), size or breakpoint and caller, e.g.
+  `TRA_1_9_bp_chr1_manta`, `DEL_chr18_326bp_delly`.
+
+**Settings** (`scripts/04_wally_plots.sh`):
+
+```bash
+wally region -p -R analysis/wally_regions.bed -g Homo_sapiens_assembly38.fasta   -x 2048 -y 4096 AD2881.recal.bam AD2882.recal.bam
+```
+
+| Option | Effect |
+|---|---|
+| `-p` | paired-end view: both reads of a pair are drawn in one row; discordant pairs (wrong distance, orientation or mate on another chromosome) are coloured by type |
+| `-R` | one PNG per BED region, named after the region |
+| `-x 2048 -y 4096` | image size; the large height ensures that (nearly) all reads are drawn even at ~90x depth |
+| tumor, normal BAM | one panel per BAM, in this order |
+
+`scripts/05_wally_translocations.sh` uses the same settings plus `-s 2` (split view) to show both
+breakpoints of t(7;16) and t(1;9) side by side in one image.
+
+**How to read the plots:** grey reads are normal pairs; thin coloured ticks are single-base
+mismatches (columns present in both samples are germline SNPs); fully coloured reads are discordant
+pairs. Discordant pairs occur as background throughout the genome, so a somatic SV shows up as a
+cluster of pairs of the same type at the breakpoint in the tumor and not in the normal. The callers'
+per-sample read counts (`results/tables/sv_support.tsv`) were used alongside the plots, because a few
+supporting reads are hard to judge by eye.
+
+An earlier run without `-p` and with `-y 1024` drew only part of the reads and no discordant-pair
+colouring; it was replaced by the settings above (see the critical evaluation in the report).
 
 ## References
 
